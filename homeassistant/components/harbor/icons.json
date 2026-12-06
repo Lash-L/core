@@ -1,5 +1,13 @@
 {
   "entity": {
+    "event": {
+      "cry": {
+        "default": "mdi:emoticon-cry-outline"
+      },
+      "sound": {
+        "default": "mdi:volume-high"
+      }
+    },
     "select": {
       "night_mode_preference": {
         "default": "mdi:weather-night"

@@ -6,7 +6,12 @@ DOMAIN = "harbor"
 MANUFACTURER = "Harbor"
 MODEL = "Harbor Camera"
 
-PLATFORMS: list[Platform] = [Platform.SELECT, Platform.SENSOR, Platform.SWITCH]
+PLATFORMS: list[Platform] = [
+    Platform.EVENT,
+    Platform.SELECT,
+    Platform.SENSOR,
+    Platform.SWITCH,
+]
 
 CONF_CERT_PEM = "cert_pem"
 CONF_KEY_PEM = "key_pem"

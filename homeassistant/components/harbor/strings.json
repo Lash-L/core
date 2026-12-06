@@ -42,6 +42,43 @@
     }
   },
   "entity": {
+    "event": {
+      "cry": {
+        "name": "Cry",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "cry_detected": "Cry detected"
+            }
+          },
+          "volume_decibels": {
+            "name": "Volume (dB)"
+          }
+        }
+      },
+      "motion": {
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "motion_detected": "Motion detected"
+            }
+          }
+        }
+      },
+      "sound": {
+        "name": "Sound",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "sound_detected": "Sound detected"
+            }
+          },
+          "volume_decibels": {
+            "name": "Volume (dB)"
+          }
+        }
+      }
+    },
     "select": {
       "night_mode_preference": {
         "name": "Night mode",
