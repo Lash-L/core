@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
+import logging
 from typing import Any, override
 
 from harbor.events import (
@@ -22,31 +23,32 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .coordinator import HarborConfigEntry, HarborCoordinator
 from .entity import HarborEntity
 
+_LOGGER = logging.getLogger(__name__)
+
 PARALLEL_UPDATES = 0
 
-CRY_CLASSIFICATION = "cry"
+# The sounds the Harbor app lets the user choose for its AI sound alerts.
+SOUND_CLASSIFICATIONS = ["cry", "cough", "laugh", "talk", "scream"]
 ATTR_VOLUME_DECIBELS = "volume_decibels"
 
 
-def _cry_attributes(event: AudioClassificationUpdate) -> dict[str, Any] | None:
-    """Return the attributes of a cry, or None for any other classification.
+def _sound_classification(event: AudioClassificationUpdate) -> str | None:
+    """Return the sound the classifier recognized.
 
     The event's ``labels`` list the sounds the classifier listens for, not what
-    it heard, so only ``classification`` identifies a cry.
+    it heard, so only ``classification`` names the sound.
     """
-    if (event.classification or "").casefold() != CRY_CLASSIFICATION:
-        return None
-    return {ATTR_VOLUME_DECIBELS: event.volume_decibels}
+    return event.classification.casefold() if event.classification else None
 
 
 @dataclass(frozen=True, kw_only=True)
 class HarborEventEntityDescription[EventT: CameraEventUpdate](EventEntityDescription):
     """Describes a Harbor event entity."""
 
-    event_type: str
     event_class: type[EventT]
-    attributes_fn: Callable[[EventT], dict[str, Any] | None]
-    """Return the event's attributes, or None to ignore the event."""
+    event_type_fn: Callable[[EventT], str | None]
+    """Return the event type to fire; events of other types are ignored."""
+    attributes_fn: Callable[[EventT], dict[str, Any]]
 
 
 EVENTS: tuple[HarborEventEntityDescription[Any], ...] = (
@@ -55,25 +57,25 @@ EVENTS: tuple[HarborEventEntityDescription[Any], ...] = (
         translation_key="motion",
         device_class=EventDeviceClass.MOTION,
         event_types=["motion_detected"],
-        event_type="motion_detected",
         event_class=MotionDetectedUpdate,
+        event_type_fn=lambda event: "motion_detected",
         attributes_fn=lambda event: {},
     ),
     HarborEventEntityDescription[NoiseDetectedUpdate](
         key="sound",
         translation_key="sound",
         event_types=["sound_detected"],
-        event_type="sound_detected",
         event_class=NoiseDetectedUpdate,
+        event_type_fn=lambda event: "sound_detected",
         attributes_fn=lambda event: {ATTR_VOLUME_DECIBELS: event.volume_decibels},
     ),
     HarborEventEntityDescription[AudioClassificationUpdate](
-        key="cry",
-        translation_key="cry",
-        event_types=["cry_detected"],
-        event_type="cry_detected",
+        key="sound_classification",
+        translation_key="sound_classification",
+        event_types=SOUND_CLASSIFICATIONS,
         event_class=AudioClassificationUpdate,
-        attributes_fn=_cry_attributes,
+        event_type_fn=_sound_classification,
+        attributes_fn=lambda event: {ATTR_VOLUME_DECIBELS: event.volume_decibels},
     ),
 )
 
@@ -117,8 +119,11 @@ class HarborEventEntity(HarborEntity, EventEntity):
     @callback
     def _async_handle_event(self, event: CameraEventUpdate) -> None:
         """Trigger the entity when the camera reports a detection."""
-        attributes = self.entity_description.attributes_fn(event)
-        if attributes is None:
+        event_type = self.entity_description.event_type_fn(event)
+        if event_type not in self.event_types:
+            _LOGGER.debug(
+                "Ignoring unsupported %s event type: %s", self.entity_id, event_type
+            )
             return
-        self._trigger_event(self.entity_description.event_type, attributes)
+        self._trigger_event(event_type, self.entity_description.attributes_fn(event))
         self.async_write_ha_state()

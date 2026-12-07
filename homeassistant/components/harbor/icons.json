@@ -1,11 +1,22 @@
 {
   "entity": {
     "event": {
-      "cry": {
-        "default": "mdi:emoticon-cry-outline"
-      },
       "sound": {
         "default": "mdi:volume-high"
+      },
+      "sound_classification": {
+        "default": "mdi:account-voice",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "cough": "mdi:emoticon-sick-outline",
+              "cry": "mdi:emoticon-cry-outline",
+              "laugh": "mdi:emoticon-happy-outline",
+              "scream": "mdi:emoticon-angry-outline",
+              "talk": "mdi:account-voice"
+            }
+          }
+        }
       }
     },
     "select": {

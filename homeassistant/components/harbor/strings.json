@@ -43,19 +43,6 @@
   },
   "entity": {
     "event": {
-      "cry": {
-        "name": "Cry",
-        "state_attributes": {
-          "event_type": {
-            "state": {
-              "cry_detected": "Cry detected"
-            }
-          },
-          "volume_decibels": {
-            "name": "Volume (dB)"
-          }
-        }
-      },
       "motion": {
         "state_attributes": {
           "event_type": {
@@ -75,6 +62,23 @@
           },
           "volume_decibels": {
             "name": "Volume (dB)"
+          }
+        }
+      },
+      "sound_classification": {
+        "name": "Recognized sound",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "cough": "Cough",
+              "cry": "Cry",
+              "laugh": "Laugh",
+              "scream": "Scream",
+              "talk": "Talk"
+            }
+          },
+          "volume_decibels": {
+            "name": "[%key:component::harbor::entity::event::sound::state_attributes::volume_decibels::name%]"
           }
         }
       }

@@ -8,6 +8,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry, snapshot_platform
 from syrupy.assertion import SnapshotAssertion
 
+from homeassistant.components.event import ATTR_EVENT_TYPE
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
@@ -17,12 +18,12 @@ from .conftest import SERIAL, emit_message, set_connected
 
 MOTION_ENTITY_ID = f"event.harbor_camera_{SERIAL}_motion"
 SOUND_ENTITY_ID = f"event.harbor_camera_{SERIAL}_sound"
-CRY_ENTITY_ID = f"event.harbor_camera_{SERIAL}_cry"
-EVENT_ENTITY_IDS = (MOTION_ENTITY_ID, SOUND_ENTITY_ID, CRY_ENTITY_ID)
+CLASSIFIED_ENTITY_ID = f"event.harbor_camera_{SERIAL}_recognized_sound"
+EVENT_ENTITY_IDS = (MOTION_ENTITY_ID, SOUND_ENTITY_ID, CLASSIFIED_ENTITY_ID)
 
 MOTION_TOPIC = f"cameras/{SERIAL}/events/motion-detected"
 SOUND_TOPIC = f"cameras/{SERIAL}/events/sound-anomaly-detected"
-CRY_TOPIC = f"cameras/{SERIAL}/events/audio-classification"
+CLASSIFIED_TOPIC = f"cameras/{SERIAL}/events/audio-classification"
 
 TRIGGERED_AT = "2026-12-06T12:00:00.000+00:00"
 RETRIGGERED_AT = "2026-12-06T12:00:05.000+00:00"
@@ -46,7 +47,7 @@ SOUND_PAYLOAD: dict[str, Any] = {
     "thumbnail": "sound-anomaly.jpeg",
     "timestamp": "2026-12-06T12:00:00Z",
 }
-CRY_PAYLOAD: dict[str, Any] = {
+CLASSIFIED_PAYLOAD: dict[str, Any] = {
     "active_config": "primary",
     "anomaly": {
         "baseline": "-70.000000dB",
@@ -78,7 +79,7 @@ async def test_events(
 
     await emit_message(mock_mqtt_client, MOTION_TOPIC, MOTION_PAYLOAD)
     await emit_message(mock_mqtt_client, SOUND_TOPIC, SOUND_PAYLOAD)
-    await emit_message(mock_mqtt_client, CRY_TOPIC, CRY_PAYLOAD)
+    await emit_message(mock_mqtt_client, CLASSIFIED_TOPIC, CLASSIFIED_PAYLOAD)
     await hass.async_block_till_done()
 
     await snapshot_platform(hass, entity_registry, snapshot, mock_config_entry.entry_id)
@@ -92,22 +93,22 @@ async def test_events(
             MOTION_TOPIC,
             MOTION_PAYLOAD,
             MOTION_ENTITY_ID,
-            (SOUND_ENTITY_ID, CRY_ENTITY_ID),
+            (SOUND_ENTITY_ID, CLASSIFIED_ENTITY_ID),
             id="motion",
         ),
         pytest.param(
             SOUND_TOPIC,
             SOUND_PAYLOAD,
             SOUND_ENTITY_ID,
-            (MOTION_ENTITY_ID, CRY_ENTITY_ID),
+            (MOTION_ENTITY_ID, CLASSIFIED_ENTITY_ID),
             id="sound",
         ),
         pytest.param(
-            CRY_TOPIC,
-            CRY_PAYLOAD,
-            CRY_ENTITY_ID,
+            CLASSIFIED_TOPIC,
+            CLASSIFIED_PAYLOAD,
+            CLASSIFIED_ENTITY_ID,
             (MOTION_ENTITY_ID, SOUND_ENTITY_ID),
-            id="cry",
+            id="sound_classification",
         ),
     ],
 )
@@ -142,38 +143,61 @@ async def test_detection_triggers_its_entity(
 
 @pytest.mark.freeze_time("2026-12-06 12:00:00+00:00")
 @pytest.mark.parametrize(
-    ("classification", "labels", "state"),
+    ("classification", "labels", "event_type"),
     [
-        pytest.param("Cry", [], TRIGGERED_AT, id="cry_any_case_without_labels"),
-        pytest.param(
-            "cough", ["cry", "cough"], STATE_UNKNOWN, id="cough_listening_for_cry"
-        ),
-        pytest.param(None, ["cry"], STATE_UNKNOWN, id="unclassified"),
+        pytest.param("cry", ["cry"], "cry", id="cry"),
+        pytest.param("cough", ["cry", "cough"], "cough", id="cough"),
+        pytest.param("laugh", ["laugh"], "laugh", id="laugh"),
+        pytest.param("talk", ["talk"], "talk", id="talk"),
+        pytest.param("scream", ["scream"], "scream", id="scream"),
+        pytest.param("Cry", [], "cry", id="any_case_without_labels"),
     ],
 )
-async def test_cry_requires_cry_classification(
+async def test_sound_classification(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
     mock_mqtt_client: AsyncMock,
-    classification: str | None,
+    classification: str,
     labels: list[str],
-    state: str,
+    event_type: str,
 ) -> None:
-    """Test only a cry classification fires the cry entity.
+    """Test the recognized sound entity fires the classification as its event type.
 
-    The payload's labels are the sounds the classifier listens for, so a cough
-    heard while listening for cries must not fire it.
+    The payload's labels are the sounds the classifier listens for, so they do
+    not decide the event type.
     """
     await setup_integration(hass, mock_config_entry)
 
     await emit_message(
         mock_mqtt_client,
-        CRY_TOPIC,
-        {**CRY_PAYLOAD, "classification": classification, "labels": labels},
+        CLASSIFIED_TOPIC,
+        {**CLASSIFIED_PAYLOAD, "classification": classification, "labels": labels},
     )
     await hass.async_block_till_done()
 
-    assert hass.states.get(CRY_ENTITY_ID).state == state
+    state = hass.states.get(CLASSIFIED_ENTITY_ID)
+    assert state.state == TRIGGERED_AT
+    assert state.attributes[ATTR_EVENT_TYPE] == event_type
+
+
+@pytest.mark.parametrize("classification", ["sneeze", None])
+async def test_unsupported_sound_classification_ignored(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_mqtt_client: AsyncMock,
+    classification: str | None,
+) -> None:
+    """Test a missing or unknown classification does not fire the entity."""
+    await setup_integration(hass, mock_config_entry)
+
+    await emit_message(
+        mock_mqtt_client,
+        CLASSIFIED_TOPIC,
+        {**CLASSIFIED_PAYLOAD, "classification": classification},
+    )
+    await hass.async_block_till_done()
+
+    assert hass.states.get(CLASSIFIED_ENTITY_ID).state == STATE_UNKNOWN
 
 
 @pytest.mark.freeze_time("2026-12-06 12:00:00+00:00")
@@ -196,4 +220,4 @@ async def test_availability_follows_connection(
     await hass.async_block_till_done()
     assert hass.states.get(MOTION_ENTITY_ID).state == TRIGGERED_AT
     assert hass.states.get(SOUND_ENTITY_ID).state == STATE_UNKNOWN
-    assert hass.states.get(CRY_ENTITY_ID).state == STATE_UNKNOWN
+    assert hass.states.get(CLASSIFIED_ENTITY_ID).state == STATE_UNKNOWN

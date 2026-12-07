@@ -1,63 +1,4 @@
 # serializer version: 1
-# name: test_events[event.harbor_camera_1234567890_cry-entry]
-  EntityRegistryEntrySnapshot({
-    'aliases': list([
-      None,
-    ]),
-    'area_id': None,
-    'capabilities': dict({
-      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
-        'cry_detected',
-      ]),
-    }),
-    'config_entry_id': <ANY>,
-    'config_subentry_id': None,
-    'device_class': None,
-    'device_id': <DeviceEntry identifiers=[('harbor', '1234567890')]>,
-    'disabled_by': None,
-    'domain': 'event',
-    'entity_category': None,
-    'entity_id': 'event.harbor_camera_1234567890_cry',
-    'has_entity_name': True,
-    'hidden_by': None,
-    'icon': None,
-    'id': <ANY>,
-    'labels': set({
-    }),
-    'name': None,
-    'object_id_base': 'Cry',
-    'options': dict({
-    }),
-    'original_device_class': None,
-    'original_icon': None,
-    'original_name': 'Cry',
-    'platform': 'harbor',
-    'previous_unique_id': None,
-    'suggested_object_id': None,
-    'supported_features': 0,
-    'translation_key': 'cry',
-    'unique_id': '1234567890_cry',
-    'unit_of_measurement': None,
-  })
-# ---
-# name: test_events[event.harbor_camera_1234567890_cry-state]
-  StateSnapshot({
-    'attributes': ReadOnlyDict({
-      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: 'cry_detected',
-      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
-        'cry_detected',
-      ]),
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Harbor Camera 1234567890 Cry',
-      'volume_decibels': -23.0,
-    }),
-    'context': <ANY>,
-    'entity_id': 'event.harbor_camera_1234567890_cry',
-    'last_changed': <ANY>,
-    'last_reported': <ANY>,
-    'last_updated': <ANY>,
-    'state': '2026-12-06T12:00:00.000+00:00',
-  })
-# ---
 # name: test_events[event.harbor_camera_1234567890_motion-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -111,6 +52,73 @@
     }),
     'context': <ANY>,
     'entity_id': 'event.harbor_camera_1234567890_motion',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '2026-12-06T12:00:00.000+00:00',
+  })
+# ---
+# name: test_events[event.harbor_camera_1234567890_recognized_sound-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        'cry',
+        'cough',
+        'laugh',
+        'talk',
+        'scream',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('harbor', '1234567890')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.harbor_camera_1234567890_recognized_sound',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Recognized sound',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Recognized sound',
+    'platform': 'harbor',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'sound_classification',
+    'unique_id': '1234567890_sound_classification',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_events[event.harbor_camera_1234567890_recognized_sound-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: 'cry',
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        'cry',
+        'cough',
+        'laugh',
+        'talk',
+        'scream',
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Harbor Camera 1234567890 Recognized sound',
+      'volume_decibels': -23.0,
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.harbor_camera_1234567890_recognized_sound',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
