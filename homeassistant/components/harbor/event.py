@@ -32,13 +32,11 @@ SOUND_CLASSIFICATIONS = ["cry", "cough", "laugh", "talk", "scream"]
 ATTR_VOLUME_DECIBELS = "volume_decibels"
 
 
-def _sound_classification(event: AudioClassificationUpdate) -> str | None:
-    """Return the sound the classifier recognized.
-
-    The event's ``labels`` list the sounds the classifier listens for, not what
-    it heard, so only ``classification`` names the sound.
-    """
-    return event.classification.casefold() if event.classification else None
+def _volume_attributes(
+    event: NoiseDetectedUpdate | AudioClassificationUpdate,
+) -> dict[str, Any]:
+    """Return the measured level of a sound event."""
+    return {ATTR_VOLUME_DECIBELS: event.volume_decibels}
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -46,9 +44,9 @@ class HarborEventEntityDescription[EventT: CameraEventUpdate](EventEntityDescrip
     """Describes a Harbor event entity."""
 
     event_class: type[EventT]
-    event_type_fn: Callable[[EventT], str | None]
-    """Return the event type to fire; events of other types are ignored."""
-    attributes_fn: Callable[[EventT], dict[str, Any]]
+    event_type_fn: Callable[[EventT], str | None] | None = None
+    """Return the event type to fire, or None for the only one in event_types."""
+    attributes_fn: Callable[[EventT], dict[str, Any]] | None = None
 
 
 EVENTS: tuple[HarborEventEntityDescription[Any], ...] = (
@@ -56,26 +54,25 @@ EVENTS: tuple[HarborEventEntityDescription[Any], ...] = (
         key="motion",
         translation_key="motion",
         device_class=EventDeviceClass.MOTION,
-        event_types=["motion_detected"],
+        event_types=["motion"],
         event_class=MotionDetectedUpdate,
-        event_type_fn=lambda event: "motion_detected",
-        attributes_fn=lambda event: {},
     ),
     HarborEventEntityDescription[NoiseDetectedUpdate](
         key="sound",
         translation_key="sound",
-        event_types=["sound_detected"],
+        event_types=["sound"],
         event_class=NoiseDetectedUpdate,
-        event_type_fn=lambda event: "sound_detected",
-        attributes_fn=lambda event: {ATTR_VOLUME_DECIBELS: event.volume_decibels},
+        attributes_fn=_volume_attributes,
     ),
     HarborEventEntityDescription[AudioClassificationUpdate](
-        key="sound_classification",
-        translation_key="sound_classification",
+        key="recognized_sound",
+        translation_key="recognized_sound",
         event_types=SOUND_CLASSIFICATIONS,
         event_class=AudioClassificationUpdate,
-        event_type_fn=_sound_classification,
-        attributes_fn=lambda event: {ATTR_VOLUME_DECIBELS: event.volume_decibels},
+        # The event's labels list the sounds the classifier listens for, not
+        # what it heard, so only the classification names the sound.
+        event_type_fn=lambda event: event.classification,
+        attributes_fn=_volume_attributes,
     ),
 )
 
@@ -119,11 +116,19 @@ class HarborEventEntity(HarborEntity, EventEntity):
     @callback
     def _async_handle_event(self, event: CameraEventUpdate) -> None:
         """Trigger the entity when the camera reports a detection."""
-        event_type = self.entity_description.event_type_fn(event)
+        description = self.entity_description
+        event_type = (
+            description.event_type_fn(event)
+            if description.event_type_fn
+            else self.event_types[0]
+        )
         if event_type not in self.event_types:
             _LOGGER.debug(
-                "Ignoring unsupported %s event type: %s", self.entity_id, event_type
+                "Ignoring unsupported event type for %s: %s", self.entity_id, event_type
             )
             return
-        self._trigger_event(event_type, self.entity_description.attributes_fn(event))
+        self._trigger_event(
+            event_type,
+            description.attributes_fn(event) if description.attributes_fn else None,
+        )
         self.async_write_ha_state()

@@ -7,7 +7,7 @@
     'area_id': None,
     'capabilities': dict({
       <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
-        'motion_detected',
+        'motion',
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -44,9 +44,9 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'motion',
-      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: 'motion_detected',
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: 'motion',
       <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
-        'motion_detected',
+        'motion',
       ]),
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Harbor Camera 1234567890 Motion',
     }),
@@ -98,8 +98,8 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': 'sound_classification',
-    'unique_id': '1234567890_sound_classification',
+    'translation_key': 'recognized_sound',
+    'unique_id': '1234567890_recognized_sound',
     'unit_of_measurement': None,
   })
 # ---
@@ -133,7 +133,7 @@
     'area_id': None,
     'capabilities': dict({
       <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
-        'sound_detected',
+        'sound',
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -169,9 +169,9 @@
 # name: test_events[event.harbor_camera_1234567890_sound-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: 'sound_detected',
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: 'sound',
       <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
-        'sound_detected',
+        'sound',
       ]),
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Harbor Camera 1234567890 Sound',
       'volume_decibels': -36.5,

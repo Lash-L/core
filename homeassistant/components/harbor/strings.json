@@ -47,25 +47,12 @@
         "state_attributes": {
           "event_type": {
             "state": {
-              "motion_detected": "Motion detected"
+              "motion": "[%key:component::event::entity_component::motion::name%]"
             }
           }
         }
       },
-      "sound": {
-        "name": "Sound",
-        "state_attributes": {
-          "event_type": {
-            "state": {
-              "sound_detected": "Sound detected"
-            }
-          },
-          "volume_decibels": {
-            "name": "Volume (dB)"
-          }
-        }
-      },
-      "sound_classification": {
+      "recognized_sound": {
         "name": "Recognized sound",
         "state_attributes": {
           "event_type": {
@@ -79,6 +66,19 @@
           },
           "volume_decibels": {
             "name": "[%key:component::harbor::entity::event::sound::state_attributes::volume_decibels::name%]"
+          }
+        }
+      },
+      "sound": {
+        "name": "Sound",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "sound": "Sound"
+            }
+          },
+          "volume_decibels": {
+            "name": "Volume (dB)"
           }
         }
       }

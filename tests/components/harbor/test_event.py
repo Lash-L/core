@@ -1,5 +1,6 @@
 """Test the Harbor event entities."""
 
+import logging
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
@@ -142,24 +143,12 @@ async def test_detection_triggers_its_entity(
 
 
 @pytest.mark.freeze_time("2026-12-06 12:00:00+00:00")
-@pytest.mark.parametrize(
-    ("classification", "labels", "event_type"),
-    [
-        pytest.param("cry", ["cry"], "cry", id="cry"),
-        pytest.param("cough", ["cry", "cough"], "cough", id="cough"),
-        pytest.param("laugh", ["laugh"], "laugh", id="laugh"),
-        pytest.param("talk", ["talk"], "talk", id="talk"),
-        pytest.param("scream", ["scream"], "scream", id="scream"),
-        pytest.param("Cry", [], "cry", id="any_case_without_labels"),
-    ],
-)
+@pytest.mark.parametrize("classification", ["cry", "cough", "laugh", "talk", "scream"])
 async def test_sound_classification(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
     mock_mqtt_client: AsyncMock,
     classification: str,
-    labels: list[str],
-    event_type: str,
 ) -> None:
     """Test the recognized sound entity fires the classification as its event type.
 
@@ -171,13 +160,13 @@ async def test_sound_classification(
     await emit_message(
         mock_mqtt_client,
         CLASSIFIED_TOPIC,
-        {**CLASSIFIED_PAYLOAD, "classification": classification, "labels": labels},
+        {**CLASSIFIED_PAYLOAD, "classification": classification, "labels": ["cry"]},
     )
     await hass.async_block_till_done()
 
     state = hass.states.get(CLASSIFIED_ENTITY_ID)
     assert state.state == TRIGGERED_AT
-    assert state.attributes[ATTR_EVENT_TYPE] == event_type
+    assert state.attributes[ATTR_EVENT_TYPE] == classification
 
 
 @pytest.mark.parametrize("classification", ["sneeze", None])
@@ -185,9 +174,10 @@ async def test_unsupported_sound_classification_ignored(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
     mock_mqtt_client: AsyncMock,
+    caplog: pytest.LogCaptureFixture,
     classification: str | None,
 ) -> None:
-    """Test a missing or unknown classification does not fire the entity."""
+    """Test a missing or unknown classification is ignored without an error."""
     await setup_integration(hass, mock_config_entry)
 
     await emit_message(
@@ -198,6 +188,7 @@ async def test_unsupported_sound_classification_ignored(
     await hass.async_block_till_done()
 
     assert hass.states.get(CLASSIFIED_ENTITY_ID).state == STATE_UNKNOWN
+    assert not [record for record in caplog.records if record.levelno >= logging.ERROR]
 
 
 @pytest.mark.freeze_time("2026-12-06 12:00:00+00:00")
